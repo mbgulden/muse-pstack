@@ -1,20 +1,30 @@
 name: Upstream pstack check
 
 # Weekly check for upstream pstack changes.
-# This is a placeholder — the actual watch runs as a local scheduled job
-# (see docs/UPDATING.md). This workflow documents the check so contributors
-# understand the process.
+# The actual watch runs as a local scheduled job (see docs/UPDATING.md);
+# this workflow documents the check so contributors understand the process,
+# and verifies that the documented per-skill pins still match the skill
+# frontmatter (so the docs cannot silently drift from the ports again).
 
 on:
   schedule:
     - cron: '0 9 * * 1'  # Mondays 09:00 UTC
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'UPSTREAM.md'
+      - 'README.md'
+      - 'docs/models.md'
+      - 'skills/**'
+      - 'hermes/skills/**'
+      - '.github/workflows/upstream-check.yml'
 
 jobs:
   check-upstream:
     runs-on: ubuntu-latest
     steps:
-      - name: Check upstream for new commits
+      - uses: actions/checkout@v4
+      - name: Report pinned upstream SHAs (per skill, not global)
         run: |
           echo "Upstream: https://github.com/cursor/plugins/tree/main/pstack"
           echo ""
@@ -26,5 +36,35 @@ jobs:
           echo "  4. This repo updated"
           echo "  5. Tagged release pushed"
           echo ""
-          echo "Last verified upstream SHA: d4575673 (v0.15.28)"
+          echo "Pinned upstream SHAs (per skill — there is no single repo-wide pin):"
+          echo "  arena, interrogate (both variants): 6b0300214a09fd6029cfb7077043125758cd1fd2"
+          echo "  bug-fix, perf-issue, swarm, principles, models, router: 99743e9c151c8537cbbf1f98bb38f34ef3368453"
+          echo "  formal-verification pair, verification pair, tdd, in-your-own-words: d457567332aa6989e753ea289f30ea2bfbc80bc0 (v0.15.28)"
+          echo "  loop-discipline, improvement-loop: original to this repo, no upstream pin"
           echo "See UPSTREAM.md for the port manifest."
+      - name: Verify documented pins match skill frontmatter
+        run: |
+          set -eu
+          check() { # file expected_sha
+            grep -q "$2" "$1" || { echo "PIN DRIFT: $1 does not carry $2"; exit 1; }
+          }
+          S6=6b0300214a09fd6029cfb7077043125758cd1fd2
+          S9=99743e9c151c8537cbbf1f98bb38f34ef3368453
+          SD=d457567332aa6989e753ea289f30ea2bfbc80bc0
+          for v in skills/muse hermes/skills/pstack; do
+            check "$v-arena/SKILL.md" "$S6"
+            check "$v-interrogate/SKILL.md" "$S6"
+            check "$v-bug-fix/SKILL.md" "$S9"
+            check "$v-perf-issue/SKILL.md" "$S9"
+            check "$v-swarm/SKILL.md" "$S9"
+            check "$v-create-formal-verification-skill/SKILL.md" "$SD"
+            check "$v-maintain-formal-verification-skill/SKILL.md" "$SD"
+            check "$v-create-verification-skill/SKILL.md" "$SD"
+            check "$v-maintain-verification-skill/SKILL.md" "$SD"
+            check "$v-tdd/SKILL.md" "$SD"
+            check "$v-in-your-own-words/SKILL.md" "d4575673"
+          done
+          for sha in "$S6" "$S9" "$SD"; do
+            check UPSTREAM.md "$sha"
+          done
+          echo "All documented pins match skill frontmatter."
