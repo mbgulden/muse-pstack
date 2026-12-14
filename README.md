@@ -42,7 +42,7 @@ When a task arrives: classify it (muse-mode) → run the playbook → verify mec
 | `muse-mode` | **Read first.** Classifies the task and routes to the right playbook. |
 | `muse-bug-fix` | Something is broken. Reproduce, bisect, fix, verify. |
 | `muse-perf-issue` | Something is slow. Baseline, fix, measure the delta. |
-| `muse-interrogate` | Review a diff adversarially. Two independent reviewers, cross-checked. |
+| `muse-interrogate` | Review a diff adversarially. Independent adversaries hunt for flaws; a finding survives only if a run proves it. |
 | `muse-arena` | N ways to do it. Parallel candidates, cross-judged, winner grafted. |
 | `muse-swarm` | Bulk parallelizable work. Framed fan-out with a done predicate. |
 | `muse-create-formal-verification-skill` | Write a new skill with formal verification. |
@@ -73,13 +73,14 @@ You see the repro script, the root cause, and the proof it worked — not just "
 
 > **You:** `Interrogate this diff before I merge.`
 
-**muse-interrogate** runs two independent reviewers against the diff:
+**muse-interrogate** frames the intent in its own words, then fans out
+independent adversaries (different model families) against the diff:
 
-- **Reviewer 1** (frontier seat): walks every changed line, flags a missing null check on line 47
-- **Reviewer 2** (different model family): independently flags the same line *plus* a subtle ordering issue in the migration
-- **Cross-check:** both agree on the null check → high confidence. Only reviewer 2 caught the ordering → flagged as "single-reviewer finding, verify manually"
+- **Adversary 1** (frontier seat): flags a missing null check on line 47
+- **Adversary 2** (different model family): flags the same line *plus* a subtle ordering issue in the migration
+- **Verification:** each finding has to be proven by a run — a failing test, a repro, a concrete counterexample. The null check reproduces and survives; an unproven suspicion is dropped, not reported
 
-You get the findings ranked by confidence, not a rubber stamp.
+You get run-proven findings only, not a rubber stamp and not a pile of maybes.
 
 ### "Try a few approaches and pick the best"
 
@@ -106,7 +107,7 @@ A few favorites:
 
 ## Provenance
 
-Every ported skill file carries its upstream source, SHA, and port notes in the frontmatter. `muse-loop-discipline` / `pstack-loop-discipline` is original to this repo (distilled Nov 4, 2026, from an iterative artwork loop), not an upstream port. See [UPSTREAM.md](UPSTREAM.md) for the complete port manifest — what's ported, what's deferred, and the MIT license attribution.
+Every ported skill file carries its upstream source, SHA, and port notes in the frontmatter. Pins are per skill, not one global upstream version: `arena` and `interrogate` (both variants) are synced to upstream `6b030021`; `bug-fix`, `perf-issue`, `swarm`, the principles, the model seats, and the router remain at `99743e9c`; the formal-verification and verification pairs, `tdd`, and `in-your-own-words` remain at `d4575673` (v0.15.28). `muse-loop-discipline` / `pstack-loop-discipline` and `improvement-loop` are original to this repo, not upstream ports. See [UPSTREAM.md](UPSTREAM.md) for the complete port manifest — the per-skill pin table, what's ported, what's deferred, and the MIT license attribution.
 
 ## Updating
 
